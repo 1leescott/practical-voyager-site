@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Local exports and scratch
+/export/
+/tmp/
+
+# Secrets and local config (never commit these)
+.env
+.env.*
+*.key
+*.pem
+credentials*.json
+wp-config.php
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
