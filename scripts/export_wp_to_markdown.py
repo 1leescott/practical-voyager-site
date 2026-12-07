@@ -30,11 +30,15 @@ USER_AGENT = "practical-voyager-export/1.0 (+https://thepracticalvoyager.com)"
 BLOCK_TAGS = {"p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "blockquote", "hr", "figure", "div", "table"}
 
 
+_STRIPPED = object()  # marker on the href stack for links that are written as plain text
+
+
 class _Converter(HTMLParser):
     """Small HTML -> Markdown converter covering what WordPress core blocks emit."""
 
-    def __init__(self) -> None:
+    def __init__(self, strip_links: Iterable[str] = ()) -> None:
         super().__init__(convert_charrefs=True)
+        self.strip_links = tuple(strip_links)
         self.out: list[str] = []
         self.list_stack: list[dict] = []
         self.href_stack: list[str | None] = []
@@ -65,8 +69,13 @@ class _Converter(HTMLParser):
         elif tag in {"em", "i"}:
             self._w("*")
         elif tag == "a":
-            self.href_stack.append(a.get("href"))
-            self._w("[")
+            href = a.get("href")
+            if href and any(part in href for part in self.strip_links):
+                # Keep the link text but drop the link (used for links to private people's accounts).
+                self.href_stack.append(_STRIPPED)
+            else:
+                self.href_stack.append(href)
+                self._w("[")
         elif tag in {"ul", "ol"}:
             if not self.list_stack:
                 self._para_break()
@@ -87,6 +96,12 @@ class _Converter(HTMLParser):
         elif tag == "hr":
             self._para_break()
             self._w("---\n\n")
+        elif tag == "figure":
+            self._para_break()
+        elif tag == "figcaption":
+            # The caption goes on its own line under the image, in italics.
+            self._para_break()
+            self._w("*")
         elif tag == "img":
             self._w(f"![{a.get('alt') or ''}]({a.get('src') or ''})")
         elif tag == "code" and not self.in_pre:
@@ -105,6 +120,8 @@ class _Converter(HTMLParser):
             self._w("*")
         elif tag == "a":
             href = self.href_stack.pop() if self.href_stack else None
+            if href is _STRIPPED:
+                return
             self._w(f"]({href})" if href else "]")
         elif tag in {"ul", "ol"}:
             if self.list_stack:
@@ -116,6 +133,10 @@ class _Converter(HTMLParser):
         elif tag == "blockquote":
             self.quote_depth = max(self.quote_depth - 1, 0)
             self._w("\n\n")
+        elif tag == "figcaption":
+            self._w("*\n\n")
+        elif tag == "figure":
+            self._para_break()
         elif tag == "code" and not self.in_pre:
             self._w("`")
         elif tag == "pre":
@@ -132,9 +153,13 @@ class _Converter(HTMLParser):
         self._w(data)
 
 
-def html_to_markdown(source: str) -> str:
-    """Convert a WordPress HTML fragment to tidy Markdown."""
-    parser = _Converter()
+def html_to_markdown(source: str, strip_links: Iterable[str] = ()) -> str:
+    """Convert a WordPress HTML fragment to tidy Markdown.
+
+    ``strip_links`` is a list of substrings; any link whose address contains one of them is
+    written as plain text instead of a link.
+    """
+    parser = _Converter(strip_links)
     parser.feed(source)
     parser.close()
     text = "".join(parser.out)
@@ -194,13 +219,13 @@ def fetch_all(site: str, route: str) -> Iterable[dict]:
         page += 1
 
 
-def export(site: str, out: Path) -> list[Path]:
+def export(site: str, out: Path, strip_links: Iterable[str] = ()) -> list[Path]:
     written: list[Path] = []
     for route, kind in (("posts", "post"), ("pages", "page")):
         folder = out / route
         folder.mkdir(parents=True, exist_ok=True)
         for item in fetch_all(site, route):
-            body = html_to_markdown(item["content"]["rendered"])
+            body = html_to_markdown(item["content"]["rendered"], strip_links)
             path = folder / f"{item['slug']}.md"
             path.write_text(front_matter(item, kind) + "\n" + body, encoding="utf-8")
             written.append(path)
@@ -211,9 +236,17 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--site", default="https://thepracticalvoyager.com", help="site base URL")
     ap.add_argument("--out", default="content", help="output folder (posts/ and pages/ are created inside)")
+    ap.add_argument(
+        "--strip-link",
+        action="append",
+        default=[],
+        metavar="TEXT",
+        help="write links whose address contains TEXT as plain text (repeatable); "
+        "use it for links to private people's social accounts",
+    )
     args = ap.parse_args(argv)
     try:
-        written = export(args.site, Path(args.out))
+        written = export(args.site, Path(args.out), args.strip_link)
     except (urllib.error.URLError, OSError, KeyError, ValueError) as err:
         print(f"export failed: {err}", file=sys.stderr)
         return 1
