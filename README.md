@@ -11,11 +11,13 @@ This repo is the **how the site is set up** repo. Related repos:
 
 | Path | What it is |
 |---|---|
-| [`scripts/export_wp_to_markdown.py`](scripts/export_wp_to_markdown.py) | Exports published posts and pages to Markdown with front matter, using the public WordPress REST API. Standard library only. |
+| [`scripts/export_wp_to_markdown.py`](scripts/export_wp_to_markdown.py) | Exports published posts and pages to Markdown with front matter, using the public WordPress REST API. Keeps image captions, and can strip links to private accounts. Standard library only. |
 | [`scripts/site_check.py`](scripts/site_check.py) | Health check: home page, sitemap, robots.txt and every published URL return 200; optional `http` to `https` redirect check. |
 | [`tests/`](tests/) | Unit tests for the HTML to Markdown converter. |
-| [`docs/site-config.md`](docs/site-config.md) | Platform, theme, plugins, permalinks, reading and discussion settings. |
-| [`docs/seo.md`](docs/seo.md) | SEO titles, meta descriptions, sitemap and indexing notes. |
+| [`docs/site-config.md`](docs/site-config.md) | Platform, theme, plugins, permalinks, pages, categories, reading and discussion settings. |
+| [`docs/design.md`](docs/design.md) | Colors, fonts, header and footer, page layouts, how covers are shown, image rules in short. |
+| [`custom/template-parts/`](custom/template-parts/) | A copy of the live header and footer block markup (the only customization on the site). |
+| [`docs/seo.md`](docs/seo.md) | SEO titles, meta descriptions, sharing images, sitemap and indexing notes. |
 | [`docs/email-signup.md`](docs/email-signup.md) | Newsletter signup approach and what has to be true before it goes live. |
 | [`docs/backup-runbook.md`](docs/backup-runbook.md) | How to re-run the Markdown backup and keep it current. |
 | [`docs/launch-checklist.md`](docs/launch-checklist.md) | Site setup checklist and status. |

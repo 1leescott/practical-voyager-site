@@ -21,7 +21,7 @@ Footer and end-of-post versions use the same supporting line, button, success me
 
 ## Before it goes live
 
-1. Privacy Policy page published and linked under the button.
+1. Privacy Policy page published and linked under the button (the page is published; the link under the button is added when the form goes in).
 2. Postal address set in MailPoet.
 3. Sending method chosen and tested.
 4. Welcome email and confirmation email reviewed for the trademark and responsible-gambling lines.
